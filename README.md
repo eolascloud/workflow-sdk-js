@@ -189,7 +189,7 @@ The webhook URL is a password: call it from your server, not a public page. See 
 | `parseWorkflowUrl`, `bytesToBase64`, `base64ToBytes`, `floatTo16BitPcm`, `pcm16ToFloat` | helpers |
 | `encodeMulaw16k`, `decodeMulaw16k`, `REALTIME_AUDIO_FORMATS` | compact realtime audio |
 
-Using PHP? There is a [PHP SDK](https://github.com/eolascloud/workflow-sdk-php). For any other language or a microcontroller, see [Without the SDK](https://eolas.cloud/docs/live-connections#without-the-sdk) for the protocol.
+There are also SDKs for [Flutter and Dart](https://github.com/eolascloud/workflow-sdk-flutter), [PHP](https://github.com/eolascloud/workflow-sdk-php) and [Rust](https://github.com/eolascloud/workflow-sdk-rust). For any other language or a microcontroller, see [Without the SDK](https://eolas.cloud/docs/live-connections#without-the-sdk) for the protocol.
 
 ## Links
 
