@@ -9,13 +9,13 @@
 const TERMINAL_EVENTS = new Set(['workflow_completed', 'workflow_cancelled']);
 const DEFAULT_TOKEN_TTL_SECONDS = 60;
 const DEFAULT_VISITOR_TTL_SECONDS = 300;
-/** The server refuses tokens that expire more than an hour ahead (server/external_ws_auth.py MAX_LIFETIME). */
+/** The server refuses tokens that expire more than an hour ahead. */
 export const MAX_TOKEN_TTL_SECONDS = 3600;
 export const REALTIME_SAMPLE_RATE = 24000;
 /**
  * Audio formats for a realtime session's connection (`session.start({ audioFormat })`).
  * 'pcm16': 24 kHz PCM16, the default. 'mulaw16k': 16 kHz G.711 mu-law, a third of
- * the data, for slow links (server/realtime_codec.py). The SDK converts both ways,
+ * the data, for slow links. The SDK converts both ways,
  * so sendAudio() and 'audio' events stay 24 kHz PCM16 either way.
  */
 export const REALTIME_AUDIO_FORMATS = ['pcm16', 'mulaw16k'];
@@ -166,7 +166,7 @@ export function decodeMulaw16k(mulaw) {
         const x0 = table[bytes[i]];
         const x1 = table[bytes[i + 1]];
         out[o++] = x0;
-        out[o++] = Math.floor((x0 + 2 * x1) / 3); // same rounding as server/realtime_codec.py
+        out[o++] = Math.floor((x0 + 2 * x1) / 3); // same rounding as the server
         out[o++] = x1;
     }
     return out;
@@ -238,7 +238,7 @@ export async function visitorAccess(url, secret, inputs = {}, { ttlSeconds = DEF
     const { baseUrl, publicToken } = parseWorkflowUrl(url);
     const encoder = new TextEncoder();
     const subtle = webCrypto();
-    // Read by RunGrant in server/external_ws_auth.py: nonce + AES-256-GCM(inputs) + tag.
+    // What the server reads: nonce + AES-256-GCM(inputs) + tag.
     const key = await subtle.importKey('raw', await hmac(secret, 'eolas:run-inputs'), 'AES-GCM', false, ['encrypt']);
     const nonce = globalThis.crypto.getRandomValues(new Uint8Array(12));
     const data = await subtle.encrypt(
@@ -271,7 +271,7 @@ function websocketUrl(baseUrl, publicToken) {
 }
 
 /**
- * Whether the connection goes through the relay to someone's own device (<name>.eolas.cloud).
+ * Whether the connection goes through a relay (<name>.eolas.cloud).
  * It only forwards text messages; binary ones are lost. api.eolas.cloud is the server itself.
  */
 function isRelay(baseUrl) {

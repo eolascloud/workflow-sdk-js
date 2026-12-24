@@ -296,7 +296,7 @@ test('triggerWebhook posts JSON and maps the response', async () => {
     assert.equal(calls[0].init.body, '{"city":"Cork"}');
 });
 
-test('triggerWebhook signs the exact body with signingSecret (server/webhook_auth.py format)', async () => {
+test('triggerWebhook signs the exact body with signingSecret', async () => {
     const calls = [];
     const fetch = async (url, init) => {
         calls.push(init);
