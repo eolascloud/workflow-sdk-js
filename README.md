@@ -113,7 +113,26 @@ const client = new EolasWorkflowClient({
 
 **Sign with `scope: 'own'` for people who use your page.** Each person then sees and controls only the runs they start. Without it a connection receives the events of every run of the workflow. Leave the scope out only for your own dashboards. See [Security](https://eolas.cloud/docs/live-connections#in-the-browser-never-ship-the-secret).
 
-**For visitors who aren't signed in**, an `own` token still lets them start any number of runs and see every step's output. Have your server encrypt the inputs of one run and sign a token for only that run, then call `client.run({ sealed })`. See [Public pages](https://eolas.cloud/docs/live-connections#public-pages-one-run-per-visitor) for the code.
+**For visitors who aren't signed in**, an `own` token still lets them start any number of runs and see every step's output. Let your server choose the inputs instead, and give the visitor access to that one run:
+
+```js
+// Your server
+import { visitorAccess } from '@eolas.cloud/workflow-sdk';
+
+app.post('/start-chat', rateLimit, async (req, res) => {
+  res.json(await visitorAccess(process.env.EOLAS_WORKFLOW_URL, process.env.EOLAS_WORKFLOW_SECRET, { language: 'en' }));
+});
+```
+
+```js
+// The browser
+const { url, token, inputs } = await fetch('/start-chat', { method: 'POST' }).then(r => r.json());
+const client = new EolasWorkflowClient({ url, accessToken: token, reconnect: false }); // the token works once
+await client.connect();
+const run = await client.run(inputs);
+```
+
+The visitor can't read or change the inputs, start another run, or see prompts and step outputs. They have 5 minutes to connect, unless you pass another `ttlSeconds`. Every run uses your credits, so limit how often one person can ask for this. See [Public pages](https://eolas.cloud/docs/live-connections#public-pages-one-run-per-visitor).
 
 ## 5. Realtime voice
 
@@ -184,6 +203,7 @@ The webhook URL is a password: call it from your server, not a public page. See 
 | `client.close()` | disconnect without reconnecting |
 | client events | `open`, `close`, `error`, `run`, `event` |
 | `createAccessToken(publicToken, secret, { ttlSeconds, scope })` | signed one-time token (`ttlSeconds` 1–3600); `scope: 'own'` limits it to the runs the connection starts |
+| `visitorAccess(url, secret, inputs, { ttlSeconds })` | → `{ url, token, inputs }` for one run by a visitor (`ttlSeconds` 300 by default). Server-side only |
 | `triggerWebhook(url, inputs, { method, fetch, headers, signingSecret })` | → `{ status, runId, workflowId }` |
 | `signWebhookBody(signingSecret, body)` | the `X-Eolas-Signature` header value, if you send requests yourself |
 | `parseWorkflowUrl`, `bytesToBase64`, `base64ToBytes`, `floatTo16BitPcm`, `pcm16ToFloat` | helpers |

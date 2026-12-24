@@ -8,6 +8,7 @@
 
 const TERMINAL_EVENTS = new Set(['workflow_completed', 'workflow_cancelled']);
 const DEFAULT_TOKEN_TTL_SECONDS = 60;
+const DEFAULT_VISITOR_TTL_SECONDS = 300;
 /** The server refuses tokens that expire more than an hour ahead (server/external_ws_auth.py MAX_LIFETIME). */
 export const MAX_TOKEN_TTL_SECONDS = 3600;
 export const REALTIME_SAMPLE_RATE = 24000;
@@ -205,19 +206,51 @@ function toHex(buffer) {
  * Keep the secret on a server — never ship it to browsers.
  */
 export async function createAccessToken(publicToken, secret, { ttlSeconds = DEFAULT_TOKEN_TTL_SECONDS, now = Date.now(), scope } = {}) {
-    if (!publicToken || !secret) throw new Error('publicToken and secret are required');
     if (scope && scope !== 'own') throw new Error(`Unknown token scope ${scope}`);
+    return signToken(publicToken, secret, { ttlSeconds, now, scope });
+}
+
+async function signToken(publicToken, secret, { ttlSeconds, now = Date.now(), scope }) {
+    if (!publicToken || !secret) throw new Error('publicToken and secret are required');
     if (!Number.isInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > MAX_TOKEN_TTL_SECONDS) {
         throw new Error(`ttlSeconds must be a whole number from 1 to ${MAX_TOKEN_TTL_SECONDS}`);
     }
-    const subtle = globalThis.crypto?.subtle;
-    if (!subtle) throw new Error('WebCrypto (crypto.subtle) is not available in this runtime');
     const expiry = Math.floor(now / 1000) + ttlSeconds;
+    const signature = await hmacHex(secret, scope ? `${publicToken}:${expiry}:${scope}` : `${publicToken}:${expiry}`);
+    return scope ? `${expiry}.${scope}.${signature}` : `${expiry}.${signature}`;
+}
+
+/**
+ * Let somebody you don't know start one run, with inputs you choose here. They can't read or
+ * change the inputs, start another run, or see prompts and the outputs of steps.
+ *
+ * Call it on your server and send the result to the page or app as JSON. There:
+ *
+ *     const client = new EolasWorkflowClient({ url, accessToken: token, reconnect: false });
+ *     await client.connect();
+ *     const run = await client.run(inputs);
+ *
+ * `url` is the one in the Workflow SDK node. `ttlSeconds` is how long the visitor has to connect.
+ */
+export async function visitorAccess(url, secret, inputs = {}, { ttlSeconds = DEFAULT_VISITOR_TTL_SECONDS } = {}) {
+    if (!secret) throw new Error('The secret is required');
+    if (inputs === null || typeof inputs !== 'object' || Array.isArray(inputs)) throw new TypeError('inputs must be an object');
+    const { baseUrl, publicToken } = parseWorkflowUrl(url);
     const encoder = new TextEncoder();
-    const key = await subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const message = scope ? `${publicToken}:${expiry}:${scope}` : `${publicToken}:${expiry}`;
-    const signature = await subtle.sign('HMAC', key, encoder.encode(message));
-    return scope ? `${expiry}.${scope}.${toHex(signature)}` : `${expiry}.${toHex(signature)}`;
+    const subtle = webCrypto();
+    // Read by RunGrant in server/external_ws_auth.py: nonce + AES-256-GCM(inputs) + tag.
+    const key = await subtle.importKey('raw', await hmac(secret, 'eolas:run-inputs'), 'AES-GCM', false, ['encrypt']);
+    const nonce = globalThis.crypto.getRandomValues(new Uint8Array(12));
+    const data = await subtle.encrypt(
+        { name: 'AES-GCM', iv: nonce, additionalData: encoder.encode(publicToken) }, key, encoder.encode(JSON.stringify(inputs)));
+    const bytes = new Uint8Array(nonce.length + data.byteLength);
+    bytes.set(nonce);
+    bytes.set(new Uint8Array(data), nonce.length);
+    const sealed = bytesToBase64(bytes);
+    // The token names these inputs, so it can't start a run with others.
+    const scope = `once-${toHex(await subtle.digest('SHA-256', encoder.encode(sealed)))}`;
+    const token = await signToken(publicToken, secret, { ttlSeconds, scope });
+    return { url: websocketUrl(baseUrl, publicToken), token, inputs: { sealed } };
 }
 
 /** Split an external WebSocket URL into its base URL and public token. */
@@ -246,13 +279,21 @@ function isRelay(baseUrl) {
     return hostname.endsWith('.eolas.cloud') && hostname !== 'api.eolas.cloud';
 }
 
-/** Hex HMAC-SHA256 of `message` with `secret` (WebCrypto, browsers and Node). */
-async function hmacHex(secret, message) {
+function webCrypto() {
     const subtle = globalThis.crypto?.subtle;
     if (!subtle) throw new Error('WebCrypto (crypto.subtle) is not available in this runtime');
+    return subtle;
+}
+
+/** HMAC-SHA256 of `message` with `secret` (WebCrypto, browsers and Node). */
+async function hmac(secret, message) {
     const encoder = new TextEncoder();
-    const key = await subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    return toHex(await subtle.sign('HMAC', key, typeof message === 'string' ? encoder.encode(message) : message));
+    const key = await webCrypto().importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    return webCrypto().sign('HMAC', key, typeof message === 'string' ? encoder.encode(message) : message);
+}
+
+async function hmacHex(secret, message) {
+    return toHex(await hmac(secret, message));
 }
 
 /**

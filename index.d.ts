@@ -124,6 +124,16 @@ export declare class EolasWorkflowClient extends Emitter {
 }
 
 export declare function createAccessToken(publicToken: string, secret: string, options?: { ttlSeconds?: number; now?: number; scope?: 'own' }): Promise<string>;
+/** What one visitor's page or app needs to start one run. Send it as JSON. */
+export interface VisitorAccess {
+    url: string;
+    /** Works once. */
+    token: string;
+    /** Pass these to `client.run()`. The visitor can't read or change them. */
+    inputs: { sealed: string };
+}
+/** Server-side only: it needs the secret. `ttlSeconds` is 300 by default, 3600 at most. */
+export declare function visitorAccess(url: string, secret: string, inputs?: Record<string, unknown>, options?: { ttlSeconds?: number }): Promise<VisitorAccess>;
 export declare function parseWorkflowUrl(url: string): { baseUrl: string; publicToken: string };
 /** Lifetime cap for access tokens, in seconds; the server refuses longer ones. */
 export declare const MAX_TOKEN_TTL_SECONDS: 3600;

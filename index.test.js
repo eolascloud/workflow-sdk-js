@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
+import { createDecipheriv, createHash, createHmac } from 'node:crypto';
 import { test } from 'node:test';
 
 import {
@@ -13,6 +13,7 @@ import {
     parseWorkflowUrl,
     triggerWebhook,
     signWebhookBody,
+    visitorAccess,
     MAX_TOKEN_TTL_SECONDS,
 } from './index.js';
 
@@ -82,6 +83,27 @@ test('scoped access tokens sign the scope so it cannot be stripped', async () =>
     const expected = createHmac('sha256', 's3cret').update(`pub123:${expiry}:own`).digest('hex');
     assert.equal(token, `${expiry}.own.${expected}`);
     await assert.rejects(createAccessToken('pub123', 's3cret', { scope: 'all' }), /Unknown token scope/);
+});
+
+test('visitorAccess seals the inputs and signs a token for only them', async () => {
+    const inputs = { instructions: 'SECRET Olá 🌿' };
+    const access = await visitorAccess('https://api.eolas.cloud/api/wf-external/pub%2F1', 's3cret', inputs);
+    assert.equal(access.url, 'wss://api.eolas.cloud/api/wf-external/pub%2F1');
+    const [expiry, scope, signature] = access.token.split('.');
+    assert.ok(Math.abs(Number(expiry) - Date.now() / 1000 - 300) < 5);
+    assert.equal(scope, `once-${createHash('sha256').update(access.inputs.sealed).digest('hex')}`);
+    assert.equal(signature, createHmac('sha256', 's3cret').update(`pub/1:${expiry}:${scope}`).digest('hex'));
+
+    const sealed = Buffer.from(access.inputs.sealed, 'base64');
+    const open = createDecipheriv('aes-256-gcm', createHmac('sha256', 's3cret').update('eolas:run-inputs').digest(), sealed.subarray(0, 12));
+    open.setAAD(Buffer.from('pub/1'));
+    open.setAuthTag(sealed.subarray(-16));
+    assert.deepEqual(JSON.parse(open.update(sealed.subarray(12, -16), null, 'utf8') + open.final('utf8')), inputs);
+    assert.notEqual((await visitorAccess(URL_, 's', inputs)).inputs.sealed, (await visitorAccess(URL_, 's', inputs)).inputs.sealed);
+
+    await assert.rejects(visitorAccess(URL_, '', {}), /secret/);
+    await assert.rejects(visitorAccess(URL_, 's', ['a']), /object/);
+    await assert.rejects(visitorAccess(URL_, 's', {}, { ttlSeconds: 3601 }), /ttlSeconds/);
 });
 
 test('run resolves with a WorkflowRun and done carries full outputs', async () => {
