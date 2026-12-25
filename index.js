@@ -8,6 +8,8 @@
 
 const TERMINAL_EVENTS = new Set(['workflow_completed', 'workflow_cancelled']);
 const DEFAULT_TOKEN_TTL_SECONDS = 60;
+/** This SDK's version, the same as in package.json. */
+const VERSION = '1.2.1';
 const DEFAULT_VISITOR_TTL_SECONDS = 300;
 /** The server refuses tokens that expire more than an hour ahead. */
 export const MAX_TOKEN_TTL_SECONDS = 3600;
@@ -736,6 +738,7 @@ export class EolasWorkflowClient extends Emitter {
         if (this.connected) return this.info;
         const token = await this._accessToken();
         const url = new URL(websocketUrl(this.baseUrl, this.publicToken));
+        url.searchParams.set('client', `js/${VERSION}`); // shown in Run History, next to the run
         if (token) url.searchParams.set('t', token);
         return new Promise((resolve, reject) => {
             let settled = false;

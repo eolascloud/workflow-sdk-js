@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createDecipheriv, createHash, createHmac } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
 import {
@@ -62,7 +63,8 @@ async function connected(options = {}) {
 test('connect resolves with workflow info and uses wss for eolas.cloud', async () => {
     const { info, socket } = await connected();
     assert.deepEqual(info, { workflowId: 7, title: 'Weather', inputSchema: [{ key: 'city' }] });
-    assert.equal(socket.url, 'wss://example.eolas.cloud/api/wf-external/pub123');
+    const { version } = JSON.parse(await readFile(new URL('./package.json', import.meta.url), 'utf8'));
+    assert.equal(socket.url, `wss://example.eolas.cloud/api/wf-external/pub123?client=js%2F${version}`);
 });
 
 test('access tokens match the server HMAC and are added to the URL', async () => {

@@ -1,6 +1,6 @@
 {
   "name": "@eolas.cloud/workflow-sdk",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Run Eolas workflows from any JavaScript app: live WebSocket runs, streamed text, human input, realtime voice, signed access tokens and webhooks.",
   "homepage": "https://eolas.cloud/docs/live-connections",
   "repository": {

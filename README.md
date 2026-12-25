@@ -209,11 +209,12 @@ The webhook URL is a password: call it from your server, not a public page. See 
 | `parseWorkflowUrl`, `bytesToBase64`, `base64ToBytes`, `floatTo16BitPcm`, `pcm16ToFloat` | helpers |
 | `encodeMulaw16k`, `decodeMulaw16k`, `REALTIME_AUDIO_FORMATS` | compact realtime audio |
 
-There are also SDKs for [Flutter and Dart](https://github.com/eolascloud/workflow-sdk-flutter), [PHP](https://github.com/eolascloud/workflow-sdk-php) and [Rust](https://github.com/eolascloud/workflow-sdk-rust). For any other language or a microcontroller, see [Without the SDK](https://eolas.cloud/docs/live-connections#without-the-sdk) for the protocol.
+There are also SDKs for [Flutter and Dart](https://github.com/eolascloud/workflow-sdk-flutter), [PHP](https://github.com/eolascloud/workflow-sdk-php), [Rust](https://github.com/eolascloud/workflow-sdk-rust) and the [ESP32](https://github.com/eolascloud/workflow-sdk-esp32). For any other language, see [Without the SDK](https://eolas.cloud/docs/live-connections#without-the-sdk) for the protocol.
 
 ## Links
 
-- [Live connections & the SDK](https://eolas.cloud/docs/live-connections)
+- [Live connections](https://eolas.cloud/docs/live-connections)
+- [SDKs](https://eolas.cloud/docs/sdks)
 - [Webhooks](https://eolas.cloud/docs/webhooks)
 - [Security & privacy](https://eolas.cloud/docs/security)
 - [All documentation](https://eolas.cloud/docs/)
