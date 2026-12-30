@@ -142,7 +142,7 @@ export declare function triggerWebhook(
     inputs?: Record<string, unknown>,
     options?: { method?: string; fetch?: typeof fetch; headers?: Record<string, string>; signingSecret?: string },
 ): Promise<{ status: string; runId: number; workflowId: number }>;
-/** `X-Eolas-Signature` header value for a webhook with signed requests (Eolas format). */
+/** `X-Eolas-Signature` header value for a webhook with signed requests (Eolas Cloud format). */
 export declare function signWebhookBody(signingSecret: string, body: string | ArrayBuffer | ArrayBufferView, options?: { now?: number }): Promise<string>;
 export declare function bytesToBase64(bytes: ArrayBuffer | ArrayBufferView): string;
 export declare function base64ToBytes(base64: string): Uint8Array;

@@ -1,6 +1,6 @@
 # @eolas.cloud/workflow-sdk
 
-Run [Eolas](https://eolas.cloud) workflows from your own JavaScript app: a website, a Node.js service, a kiosk or a bot. Start runs, follow each step live, stream the agent's text, answer Human Input steps, send audio for transcription, hold realtime voice conversations and trigger webhooks.
+Run [Eolas Cloud](https://eolas.cloud) workflows from your own JavaScript app: a website, a Node.js service, a kiosk or a bot. Start runs, follow each step live, stream the agent's text, answer Human Input steps, send audio for transcription, hold realtime voice conversations and trigger webhooks.
 
 - No dependencies, ES module, TypeScript types included
 - Browsers and Node.js 22+ (Node.js 20 works if you pass `WebSocket` from the [`ws`](https://www.npmjs.com/package/ws) package)
@@ -23,11 +23,11 @@ No build step? Import it straight from eolas.cloud in the browser:
 
 ## 1. Connect a workflow
 
-1. In the Eolas app, add a **Workflow SDK** node to the workflow. It needs no edges.
+1. In the Eolas Cloud app, add a **Workflow SDK** node to the workflow. It needs no edges.
 2. Open the node and press **Generate Keys**. You get a URL (`wss://api.eolas.cloud/api/wf-external/<public token>`) and a **secret**. The secret is shown once: keep it on your server.
 3. Optionally restrict which origins and IP addresses may connect.
 
-See [Turning it on](https://eolas.cloud/docs/live-connections#turning-it-on). No Eolas account yet? [Create your first workflow](https://eolas.cloud/docs/getting-started).
+See [Turning it on](https://eolas.cloud/docs/live-connections#turning-it-on). No Eolas Cloud account yet? [Create your first workflow](https://eolas.cloud/docs/getting-started).
 
 ## 2. Run a workflow and get the result
 
@@ -63,7 +63,7 @@ run.on('input', ({ nodeKey, message, fields }) => {
   run.resume(nodeKey, { decision: 'yes' });   // field keys from `fields`
 });
 
-// Speech to Text steps: send recorded audio, Eolas transcribes it.
+// Speech to Text steps: send recorded audio, Eolas Cloud transcribes it.
 run.on('stt', ({ nodeKey }) => run.sendSttAudio(nodeKey, webmBytes, 'audio/webm'));
 
 const { status, finalOutput } = await run.done;
@@ -181,7 +181,7 @@ const { runId } = await triggerWebhook(`https://api.eolas.cloud/api/webhook/${pr
 });
 ```
 
-With **signed requests** on (Eolas format), pass the signing secret and the SDK adds the `X-Eolas-Signature` header:
+With **signed requests** on (Eolas Cloud format), pass the signing secret and the SDK adds the `X-Eolas-Signature` header:
 
 ```js
 await triggerWebhook(webhookUrl, { orderId: 1042 }, { signingSecret: process.env.EOLAS_WEBHOOK_SECRET });

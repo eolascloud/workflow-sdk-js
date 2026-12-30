@@ -1,5 +1,5 @@
 /**
- * @eolas.cloud/workflow-sdk — run Eolas workflows from any JavaScript runtime.
+ * @eolas.cloud/workflow-sdk — run Eolas Cloud workflows from any JavaScript runtime.
  *
  * Talks to a workflow's external WebSocket endpoint (`/api/wf-external/<token>`)
  * and webhook (`/api/webhook/<token>`). Works in browsers and Node >= 20
@@ -299,7 +299,7 @@ async function hmacHex(secret, message) {
 }
 
 /**
- * The `X-Eolas-Signature` header for a webhook with signed requests on (Eolas format):
+ * The `X-Eolas-Signature` header for a webhook with signed requests on (Eolas Cloud format):
  * `t=<unix time>,v1=<hex HMAC-SHA256(signingSecret, "<t>.<raw body>")>`.
  * Sign the exact body you send. Signatures are accepted for 5 minutes, once.
  */
@@ -320,7 +320,7 @@ export async function signWebhookBody(signingSecret, body, { now = Date.now() } 
  * Trigger a workflow through its webhook. Body fields become `{{input.<key>}}`.
  * Resolves with `{ status: 'accepted', runId, workflowId }` (the run continues asynchronously).
  *
- * `signingSecret`: the webhook's signing secret when signed requests (Eolas format) are on;
+ * `signingSecret`: the webhook's signing secret when signed requests (Eolas Cloud format) are on;
  * the body is then signed with `X-Eolas-Signature`. Keep it on a server.
  *
  * Failures throw an Error with `status` (e.g. 401 bad signature, 402 out of credits,
