@@ -9,7 +9,7 @@
 const TERMINAL_EVENTS = new Set(['workflow_completed', 'workflow_cancelled']);
 const DEFAULT_TOKEN_TTL_SECONDS = 60;
 /** This SDK's version, the same as in package.json. */
-const VERSION = '1.2.1';
+const VERSION = '1.2.2';
 const DEFAULT_VISITOR_TTL_SECONDS = 300;
 /** The server refuses tokens that expire more than an hour ahead. */
 export const MAX_TOKEN_TTL_SECONDS = 3600;
